@@ -1,0 +1,1690 @@
+```
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulator Bongkar Muat Kapal & Waktu Sandar (Port Berth Time)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+    <!-- Tone.js untuk efek suara pelabuhan yang halus -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+        }
+        .font-mono-num {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: manipulation;
+        }
+        /* Custom scrollbar untuk Log Aktivitas */
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 999px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 999px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- HEADER MARITIM MODERN -->
+    <header class="bg-gradient-to-r from-sky-900 via-sky-800 to-blue-900 text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col md:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="bg-orange-500 text-white p-2.5 rounded-xl shadow-inner text-2xl flex items-center justify-center">
+                    🏗️
+                </div>
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h1 class="text-lg sm:text-2xl font-extrabold tracking-tight">Simulator Bongkar Muat Kapal</h1>
+                        <span class="px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider bg-orange-500/20 text-orange-200 border border-orange-400/40 rounded-full">
+                            Port Berth Time
+                        </span>
+                    </div>
+                    <p class="text-xs sm:text-sm text-sky-100 mt-0.5">
+                        Pelajari alur sandar kapal, kerja <em>Quay Crane</em>, distribusi kontainer, dan perhitungan efisiensi waktu di dermaga
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 self-end md:self-auto">
+                <button id="btnSound" class="px-3.5 py-2 rounded-xl bg-sky-950/60 hover:bg-sky-950 border border-sky-600/60 text-xs sm:text-sm font-semibold transition flex items-center gap-2">
+                    <span id="soundIcon">🔇</span>
+                    <span id="soundText">Suara: Mati</span>
+                </button>
+                <button id="btnGuide" class="px-3.5 py-2 rounded-xl bg-orange-500 hover:bg-orange-400 text-white text-xs sm:text-sm font-bold transition shadow-sm flex items-center gap-1.5">
+                    <span>📘</span>
+                    <span>Panduan Singkat</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- KONTEN UTAMA -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+        <!-- BAGIAN 1: TAHAPAN WAKTU SANDAR KAPAL (BERTH TIME STEPPER) -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <h2 class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2">
+                    <span class="bg-sky-100 text-sky-800 w-6 h-6 rounded-full inline-flex items-center justify-center text-xs font-extrabold">1</span>
+                    Tahapan Waktu Sandar Kapal (Berth Time Timeline)
+                </h2>
+                <span id="stageStatusPill" class="text-xs font-bold px-3 py-1 rounded-full bg-sky-100 text-sky-800">
+                    Siap Memulai Simulasi
+                </span>
+            </div>
+
+            <!-- 5 Tahapan Berurutan -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5" id="stepperContainer">
+                <!-- Tahap 1 -->
+                <div id="stepCard1" class="step-card p-3 rounded-xl border-2 border-slate-200 bg-slate-50 transition-all">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="step-badge w-6 h-6 rounded-full bg-slate-300 text-slate-700 text-xs font-extrabold flex items-center justify-center">1</span>
+                        <span class="step-time text-[11px] font-mono-num text-slate-400 font-semibold">Berthing</span>
+                    </div>
+                    <div class="font-bold text-xs sm:text-sm text-slate-800">Sandar & Ikat Tali</div>
+                    <div class="text-[11px] text-slate-500 mt-0.5 leading-snug">Kapal merapat ke fender dermaga & mengikat tali tambat (mooring).</div>
+                </div>
+
+                <!-- Tahap 2 -->
+                <div id="stepCard2" class="step-card p-3 rounded-xl border-2 border-slate-200 bg-slate-50 transition-all">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="step-badge w-6 h-6 rounded-full bg-slate-300 text-slate-700 text-xs font-extrabold flex items-center justify-center">2</span>
+                        <span class="step-time text-[11px] font-mono-num text-slate-400 font-semibold">Clearance</span>
+                    </div>
+                    <div class="font-bold text-xs sm:text-sm text-slate-800">Periksa & Buka Palka</div>
+                    <div class="text-[11px] text-slate-500 mt-0.5 leading-snug">Pemeriksaan dokumen pelabuhan, keselamatan & membuka tutup palka.</div>
+                </div>
+
+                <!-- Tahap 3 -->
+                <div id="stepCard3" class="step-card p-3 rounded-xl border-2 border-slate-200 bg-slate-50 transition-all">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="step-badge w-6 h-6 rounded-full bg-slate-300 text-slate-700 text-xs font-extrabold flex items-center justify-center">3</span>
+                        <span class="step-time text-[11px] font-mono-num text-slate-400 font-semibold">Unloading</span>
+                    </div>
+                    <div class="font-bold text-xs sm:text-sm text-slate-800">Bongkar Kontainer</div>
+                    <div class="text-[11px] text-slate-500 mt-0.5 leading-snug">Quay Crane menurunkan kontainer impor dari kapal ke Head Truck.</div>
+                </div>
+
+                <!-- Tahap 4 -->
+                <div id="stepCard4" class="step-card p-3 rounded-xl border-2 border-slate-200 bg-slate-50 transition-all">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="step-badge w-6 h-6 rounded-full bg-slate-300 text-slate-700 text-xs font-extrabold flex items-center justify-center">4</span>
+                        <span class="step-time text-[11px] font-mono-num text-slate-400 font-semibold">Loading</span>
+                    </div>
+                    <div class="font-bold text-xs sm:text-sm text-slate-800">Muat Kontainer</div>
+                    <div class="text-[11px] text-slate-500 mt-0.5 leading-snug">Quay Crane menaikkan kontainer ekspor ke palka secara seimbang.</div>
+                </div>
+
+                <!-- Tahap 5 -->
+                <div id="stepCard5" class="step-card p-3 rounded-xl border-2 border-slate-200 bg-slate-50 transition-all">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="step-badge w-6 h-6 rounded-full bg-slate-300 text-slate-700 text-xs font-extrabold flex items-center justify-center">5</span>
+                        <span class="step-time text-[11px] font-mono-num text-slate-400 font-semibold">Departure</span>
+                    </div>
+                    <div class="font-bold text-xs sm:text-sm text-slate-800">Lepas Tali & Berangkat</div>
+                    <div class="text-[11px] text-slate-500 mt-0.5 leading-snug">Palka ditutup, tali tambat dilepas, dan kapal bertolak dari dermaga.</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- BAGIAN 2: VISUALISASI DERMAGA (KIRI) & PANEL METRIK KINERJA (KANAN) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+            <!-- KOLOM KIRI (8/12): CANVAS VISUALISASI PELABUHAN + KONTROL OPERASIONAL -->
+            <div class="lg:col-span-8 flex flex-col gap-5">
+                
+                <!-- Kartu Canvas Animasi Pelabuhan -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+                    <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                        <h2 class="font-bold text-slate-800 text-sm sm:text-base flex items-center gap-2">
+                            <span class="bg-sky-100 text-sky-800 w-6 h-6 rounded-full inline-flex items-center justify-center text-xs font-extrabold">2</span>
+                            Visualisasi Dermaga & Operasi Bongkar Muat
+                        </h2>
+                        <div class="flex items-center gap-3 text-xs font-semibold flex-wrap">
+                            <span class="flex items-center gap-1.5 text-rose-700">
+                                <span class="w-3 h-3 rounded-sm bg-rose-500 inline-block"></span> Impor (Bongkar)
+                            </span>
+                            <span class="flex items-center gap-1.5 text-emerald-700">
+                                <span class="w-3 h-3 rounded-sm bg-emerald-500 inline-block"></span> Ekspor (Muat)
+                            </span>
+                            <span class="flex items-center gap-1.5 text-orange-700">
+                                <span class="w-3 h-3 rounded-sm bg-orange-500 inline-block"></span> Quay Crane
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Area Canvas -->
+                    <div class="relative w-full h-[380px] sm:h-[430px] bg-sky-100 select-none" id="portCanvasWrapper">
+                        <canvas id="portCanvas"></canvas>
+                    </div>
+
+                    <!-- Indikator Keseimbangan Kapal (Trim / Stability) -->
+                    <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="flex items-center gap-2.5">
+                            <span class="text-lg">⚖️</span>
+                            <div>
+                                <div class="text-xs font-bold text-slate-800">Indikator Keseimbangan Kapal (Trim / Stabilitas)</div>
+                                <div class="text-[11px] text-slate-500">Bongkar muat dilakukan bergantian Haluan (Depan) & Buritan (Belakang) agar kapal tidak miring</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3 bg-white px-3 py-1.5 rounded-xl border border-slate-200 shrink-0">
+                            <span class="text-[11px] font-bold text-slate-500">Buritan</span>
+                            <div class="w-28 h-2.5 bg-slate-200 rounded-full relative overflow-hidden">
+                                <div class="absolute inset-y-0 left-1/2 w-0.5 bg-slate-400 -translate-x-1/2"></div>
+                                <div id="trimPointer" class="w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-white shadow absolute top-1/2 -translate-y-1/2 -translate-x-1/2 transition-all duration-300" style="left: 50%;"></div>
+                            </div>
+                            <span class="text-[11px] font-bold text-slate-500">Haluan</span>
+                            <span id="trimStatusBadge" class="text-[11px] font-extrabold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-mono-num">
+                                0.0° Seimbang
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Panel Kontrol Operasional -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                        <h2 class="font-bold text-slate-800 text-sm sm:text-base flex items-center gap-2">
+                            <span class="bg-sky-100 text-sky-800 w-6 h-6 rounded-full inline-flex items-center justify-center text-xs font-extrabold">3</span>
+                            Panel Kontrol Operasional Pelabuhan
+                        </h2>
+                        <span class="text-xs text-slate-500">Ubah pengaturan di bawah untuk melihat dampaknya terhadap waktu sandar</span>
+                    </div>
+
+                    <!-- Baris Tombol Utama & Kecepatan Simulasi -->
+                    <div class="flex flex-wrap items-center justify-between gap-3 bg-sky-50/70 p-3 rounded-xl border border-sky-200">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button id="btnPlayPause" class="px-5 py-2.5 bg-sky-700 hover:bg-sky-800 active:scale-95 text-white font-extrabold rounded-xl shadow-sm transition flex items-center gap-2 text-xs sm:text-sm">
+                                <span id="playPauseIcon">▶️</span>
+                                <span id="playPauseText">Mulai Simulasi</span>
+                            </button>
+
+                            <button id="btnNextStep" class="px-3.5 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-bold rounded-xl transition flex items-center gap-1.5 text-xs sm:text-sm" title="Lompat ke tahap sandar berikutnya">
+                                <span>⏭️</span>
+                                <span>Langkah Berikutnya</span>
+                            </button>
+
+                            <button id="btnReset" class="px-3.5 py-2.5 bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 font-bold rounded-xl transition flex items-center gap-1.5 text-xs sm:text-sm">
+                                <span>🔄</span>
+                                <span>Reset</span>
+                            </button>
+                        </div>
+
+                        <!-- Tombol Kecepatan Simulasi (1x, 2x, 4x) -->
+                        <div class="flex items-center gap-1.5 bg-white p-1 rounded-xl border border-slate-300">
+                            <span class="text-[11px] font-bold text-slate-500 px-2">Kecepatan:</span>
+                            <button data-speed="1" class="speed-btn px-2.5 py-1 rounded-lg bg-orange-500 text-white font-extrabold text-xs transition">1x</button>
+                            <button data-speed="2" class="speed-btn px-2.5 py-1 rounded-lg text-slate-600 hover:bg-slate-100 font-bold text-xs transition">2x</button>
+                            <button data-speed="4" class="speed-btn px-2.5 py-1 rounded-lg text-slate-600 hover:bg-slate-100 font-bold text-xs transition">4x</button>
+                        </div>
+                    </div>
+
+                    <!-- 3 Pilihan Konfigurasi Skenario & Alat -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                        <!-- 1. Ukuran Kapal -->
+                        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/60 space-y-2">
+                            <label class="block text-xs font-extrabold text-slate-700">🚢 1. Jenis & Muatan Kapal:</label>
+                            <select id="selectShipType" class="w-full p-2.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:border-sky-600">
+                                <option value="feeder">Kapal Feeder Kecil (24 Kontainer)</option>
+                                <option value="medium" selected>Kapal Kargo Sedang (48 Kontainer)</option>
+                                <option value="large">Kapal Kontainer Besar (80 Kontainer)</option>
+                            </select>
+                            <p id="shipSpecHint" class="text-[11px] text-slate-500">
+                                24 Bongkar + 24 Muat • Target sandar: <strong>6.0 jam</strong>
+                            </p>
+                        </div>
+
+                        <!-- 2. Jumlah Quay Crane -->
+                        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/60 space-y-2">
+                            <label class="block text-xs font-extrabold text-slate-700">🏗️ 2. Jumlah Quay Crane Aktif:</label>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button data-cranes="1" class="crane-btn py-2 px-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xs transition">
+                                    1 Crane
+                                </button>
+                                <button data-cranes="2" class="crane-btn py-2 px-2.5 rounded-xl border-2 border-orange-500 bg-orange-50 text-orange-900 font-extrabold text-xs transition">
+                                    2 Crane (Optimal)
+                                </button>
+                            </div>
+                            <p class="text-[11px] text-slate-500">
+                                2 Crane bekerja bersamaan pada palka depan & belakang.
+                            </p>
+                        </div>
+
+                        <!-- 3. Armada Head Truck & Kecepatan Kerja -->
+                        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/60 space-y-2">
+                            <label class="block text-xs font-extrabold text-slate-700">🚛 3. Armada Truk & Ritme Kerja:</label>
+                            <div class="grid grid-cols-3 gap-1.5">
+                                <button data-pace="slow" class="pace-btn py-2 px-1.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-[11px] transition">
+                                    Lambat<br><span class="font-normal text-[10px]">2 Truk</span>
+                                </button>
+                                <button data-pace="normal" class="pace-btn py-2 px-1.5 rounded-xl border-2 border-sky-600 bg-sky-50 text-sky-900 font-extrabold text-[11px] transition">
+                                    Normal<br><span class="font-normal text-[10px]">4 Truk</span>
+                                </button>
+                                <button data-pace="fast" class="pace-btn py-2 px-1.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-[11px] transition">
+                                    Cepat<br><span class="font-normal text-[10px]">6 Truk</span>
+                                </button>
+                            </div>
+                            <p class="text-[11px] text-slate-500">
+                                Truk yang cukup mencegah <em>Crane</em> menunggu di dermaga.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- KOLOM KANAN (4/12): METRIK KINERJA PELABUHAN & LOG AKTIVITAS -->
+            <div class="lg:col-span-4 flex flex-col gap-5">
+
+                <!-- Panel Metrik Real-Time -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <h2 class="font-bold text-slate-800 text-sm sm:text-base flex items-center gap-2">
+                            <span class="bg-sky-100 text-sky-800 w-6 h-6 rounded-full inline-flex items-center justify-center text-xs font-extrabold">4</span>
+                            Kinerja & Waktu Sandar
+                        </h2>
+                        <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600">Real-Time</span>
+                    </div>
+
+                    <!-- Kartu Jam & Durasi Berth Time -->
+                    <div class="bg-gradient-to-br from-sky-900 to-slate-900 text-white rounded-2xl p-4 shadow-sm space-y-2">
+                        <div class="flex items-center justify-between text-xs text-sky-200">
+                            <span>⏱️ Total Waktu Sandar (Berth Time)</span>
+                            <span id="targetWindowLabel" class="font-semibold text-amber-300">Batas: 6.0 Jam</span>
+                        </div>
+                        <div class="flex items-baseline justify-between">
+                            <div class="text-2xl sm:text-3xl font-extrabold font-mono-num tracking-tight" id="berthDurationText">
+                                00j 00m
+                            </div>
+                            <div class="text-right">
+                                <div class="text-[10px] text-sky-300 uppercase">Jam Pelabuhan</div>
+                                <div class="text-sm font-bold font-mono-num text-white" id="portClockText">08:00 WIB</div>
+                            </div>
+                        </div>
+                        <!-- Bar Waktu Sandar terhadap Batas Jadwal -->
+                        <div class="w-full h-2 bg-sky-950 rounded-full overflow-hidden">
+                            <div id="timeProgressBar" class="h-full bg-emerald-400 transition-all duration-200" style="width: 0%;"></div>
+                        </div>
+                    </div>
+
+                    <!-- Progress Bongkar (Unloading) & Muat (Loading) -->
+                    <div class="space-y-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                        <!-- Bongkar -->
+                        <div>
+                            <div class="flex justify-between text-xs font-bold mb-1">
+                                <span class="text-rose-700">⬇️ Bongkar (Impor)</span>
+                                <span class="font-mono-num text-slate-700"><span id="unloadedCount">0</span>/<span id="unloadedTotal">24</span> Box (<span id="unloadedPct">0</span>%)</span>
+                            </div>
+                            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                                <div id="unloadedBar" class="h-full bg-rose-500 transition-all duration-200" style="width: 0%;"></div>
+                            </div>
+                        </div>
+
+                        <!-- Muat -->
+                        <div>
+                            <div class="flex justify-between text-xs font-bold mb-1">
+                                <span class="text-emerald-700">⬆️ Muat (Ekspor)</span>
+                                <span class="font-mono-num text-slate-700"><span id="loadedCount">0</span>/<span id="loadedTotal">24</span> Box (<span id="loadedPct">0</span>%)</span>
+                            </div>
+                            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                                <div id="loadedBar" class="h-full bg-emerald-500 transition-all duration-200" style="width: 0%;"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Produktivitas BCH & BSH -->
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div class="p-3 rounded-xl border border-slate-200 bg-white">
+                            <div class="text-[11px] font-bold text-slate-500">BCH (Box/Crane/Jam)</div>
+                            <div class="text-xl font-extrabold font-mono-num text-orange-600 mt-0.5" id="bchValue">0.0</div>
+                            <div class="text-[10px] text-slate-500 mt-1 leading-tight">
+                                Rata-rata kecepatan <strong>1 unit crane</strong> mengangkat kontainer per jam.
+                            </div>
+                        </div>
+
+                        <div class="p-3 rounded-xl border border-slate-200 bg-white">
+                            <div class="text-[11px] font-bold text-slate-500">BSH (Box/Ship/Jam)</div>
+                            <div class="text-xl font-extrabold font-mono-num text-sky-700 mt-0.5" id="bshValue">0.0</div>
+                            <div class="text-[10px] text-slate-500 mt-1 leading-tight">
+                                Total kecepatan bongkar muat <strong>seluruh crane</strong> di kapal per jam.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Estimasi Biaya Sandar & Demurrage -->
+                    <div class="p-3.5 rounded-xl border-2 border-slate-200 bg-amber-50/60 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-extrabold text-slate-800">💰 Estimasi Biaya Sandar</span>
+                            <span id="demurrageBadge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                                Tepat Waktu (Tanpa Denda)
+                            </span>
+                        </div>
+                        <div class="flex justify-between text-xs text-slate-600">
+                            <span>Tarif Tambat Dermaga:</span>
+                            <span class="font-mono-num font-bold text-slate-800" id="berthCostText">Rp 0</span>
+                        </div>
+                        <div class="flex justify-between text-xs text-slate-600">
+                            <span>Denda Keterlambatan (Demurrage):</span>
+                            <span class="font-mono-num font-bold text-rose-600" id="demurrageCostText">Rp 0</span>
+                        </div>
+                        <div class="pt-1.5 border-t border-amber-200/80 flex justify-between items-center">
+                            <span class="text-xs font-bold text-slate-800">Total Biaya Pelabuhan:</span>
+                            <span class="text-base font-extrabold font-mono-num text-sky-900" id="totalCostText">Rp 0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Log Aktivitas Pelabuhan -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex-grow flex flex-col min-h-[210px]">
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="text-xs sm:text-sm font-extrabold text-slate-800 flex items-center gap-1.5">
+                            <span>📋</span> Log Aktivitas Pelabuhan
+                        </h3>
+                        <span class="text-[10px] text-slate-400 font-semibold">Catatan Operasional</span>
+                    </div>
+                    <div id="activityLog" class="flex-grow overflow-y-auto custom-scroll space-y-1.5 max-h-[210px] pr-1 text-xs">
+                        <div class="p-2 rounded-lg bg-slate-50 border border-slate-100 text-slate-600">
+                            <span class="font-mono-num font-bold text-sky-700">[08:00]</span> Sistem pelabuhan siap. Tekan <strong>Mulai Simulasi</strong> untuk menyandarkan kapal.
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- MODAL PANDUAN SINGKAT EDUKATIF -->
+    <div id="guideModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="text-lg font-extrabold text-slate-800">⚓ Mengenal Bongkar Muat & Waktu Sandar</h3>
+                <button id="btnCloseGuide" class="text-slate-400 hover:text-slate-700 font-bold text-lg px-2">✕</button>
+            </div>
+            <div class="space-y-3 text-xs sm:text-sm text-slate-600 leading-relaxed">
+                <p>
+                    <strong>Waktu Sandar (Berth Time)</strong> adalah total waktu sejak tali pertama kapal diikat di dermaga hingga tali terakhir dilepas saat kapal selesai bongkar muat.
+                </p>
+                <div class="bg-sky-50 p-3.5 rounded-xl border border-sky-200 space-y-2 text-slate-800">
+                    <div><strong>1. Mengapa Bongkar Dulu Baru Muat?</strong> Agar ruang di dalam palka kapal kosong terlebih dahulu sehingga kontainer ekspor dapat disusun rapi dan seimbang.</div>
+                    <div><strong>2. BCH vs BSH:</strong> <em>BCH</em> mengukur kecepatan 1 crane per jam, sedangkan <em>BSH</em> mengukur kecepatan total kapal. Menggunakan <strong>2 Crane</strong> menggandakan BSH sehingga kapal lebih cepat berangkat!</div>
+                    <div><strong>3. Demurrage (Denda Sandar):</strong> Jika kapal bersandar melebihi jadwal yang ditentukan karena crane kurang atau truk lambat, pemilik kapal dikenakan biaya denda keterlambatan.</div>
+                </div>
+            </div>
+            <div class="flex justify-end pt-1">
+                <button id="btnGotIt" class="px-5 py-2.5 bg-sky-700 hover:bg-sky-800 text-white font-bold rounded-xl text-sm transition">
+                    Mengerti, Mulai Simulasi!
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * SIMULATOR BONGKAR MUAT KAPAL & WAKTU SANDAR PELABUHAN (PORT BERTH TIME)
+         * Bahasa Indonesia - Edukatif, Visual Realistis, & Responsif
+         */
+
+        const SHIP_CONFIGS = {
+            feeder: {
+                name: 'Kapal Feeder Kecil',
+                unloadTotal: 12,
+                loadTotal: 12,
+                cols: 6,
+                rows: 2,
+                targetHours: 3.5,
+                berthRatePerHour: 4500000,    // Rp 4,5 juta / jam
+                demurrageRatePerHour: 7500000 // Rp 7,5 juta / jam
+            },
+            medium: {
+                name: 'Kapal Kargo Sedang',
+                unloadTotal: 24,
+                loadTotal: 24,
+                cols: 8,
+                rows: 3,
+                targetHours: 6.0,
+                berthRatePerHour: 7000000,    // Rp 7 juta / jam
+                demurrageRatePerHour: 12000000 // Rp 12 juta / jam
+            },
+            large: {
+                name: 'Kapal Kontainer Besar',
+                unloadTotal: 40,
+                loadTotal: 40,
+                cols: 10,
+                rows: 4,
+                targetHours: 9.5,
+                berthRatePerHour: 11000000,   // Rp 11 juta / jam
+                demurrageRatePerHour: 18000000 // Rp 18 juta / jam
+            }
+        };
+
+        const PACE_CONFIGS = {
+            slow:   { trucks: 2, speedMult: 0.72, label: 'Lambat (2 Truk)' },
+            normal: { trucks: 4, speedMult: 1.00, label: 'Normal (4 Truk)' },
+            fast:   { trucks: 6, speedMult: 1.38, label: 'Cepat (6 Truk)' }
+        };
+
+        const CONTAINER_COLORS_IMPORT = ['#e11d48', '#f43f5e', '#be123c', '#fb7185'];
+        const CONTAINER_COLORS_EXPORT = ['#059669', '#10b981', '#047857', '#34d399'];
+
+        const state = {
+            running: false,
+            simSpeed: 1,              // 1x, 2x, 4x
+            shipType: 'medium',
+            activeCranesCount: 2,     // 1 atau 2 crane
+            pace: 'normal',           // slow, normal, fast
+            stage: 0,                 // 0: Idle, 1: Berthing, 2: Clearance, 3: Unloading, 4: Loading, 5: Departure, 6: Selesai
+            stageTimer: 0,
+            elapsedSimHours: 0,       // Waktu sandar dalam jam simulasi
+            startHourClock: 8,        // Mulai pukul 08:00 WIB
+            shipOffsetX: -260,        // Posisi kapal relatif terhadap posisi sandar (0 = bersandar)
+            mooringProgress: 0,       // 0..1 tali tambat
+            hatchOpenProgress: 0,     // 0..1 bukaan palka
+            slots: [],                // Array slot kontainer di kapal: { col, row, state: 'import'|'empty'|'export', color, reserved }
+            unloadedCount: 0,
+            loadedCount: 0,
+            cranes: [],               // 2 unit Quay Crane
+            trucks: [],               // Armada Head Truck di dermaga
+            cyStacks: [],             // Tumpukan kontainer di Container Yard (CY)
+            wavePhase: 0,
+            soundOn: false,
+            lastLoggedMilestone: ''
+        };
+
+        // DOM Canvas
+        const canvas = document.getElementById('portCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // --- 1. AUDIO EFEK PELABUHAN HALUS (TONE.JS) ---
+        let toneSynth = null;
+        function playPortSound(type) {
+            if (!state.soundOn) return;
+            try {
+                if (Tone.context.state !== 'running') Tone.start();
+                if (!toneSynth) {
+                    toneSynth = new Tone.Synth({
+                        oscillator: { type: 'triangle' },
+                        envelope: { attack: 0.01, decay: 0.15, sustain: 0, release: 0.1 }
+                    }).toDestination();
+                    toneSynth.volume.value = -14;
+                }
+                if (type === 'horn') toneSynth.triggerAttackRelease('C3', '4n');
+                if (type === 'lock') toneSynth.triggerAttackRelease('G4', '32n');
+                if (type === 'done') toneSynth.triggerAttackRelease('C5', '8n');
+            } catch (e) {}
+        }
+
+        // --- 2. INISIALISASI SKENARIO & OBJEK PELABUHAN ---
+        function initSimulation(autoStart = false) {
+            const cfg = SHIP_CONFIGS[state.shipType];
+            state.running = autoStart;
+            state.stage = autoStart ? 1 : 0;
+            state.stageTimer = 0;
+            state.elapsedSimHours = 0;
+            state.shipOffsetX = autoStart ? -240 : -220;
+            state.mooringProgress = 0;
+            state.hatchOpenProgress = 0;
+            state.unloadedCount = 0;
+            state.loadedCount = 0;
+            state.lastLoggedMilestone = '';
+
+            // Buat grid slot kontainer di palka/dek kapal
+            state.slots = [];
+            let count = 0;
+            for (let r = 0; r < cfg.rows; r++) {
+                for (let c = 0; c < cfg.cols; c++) {
+                    if (count < cfg.unloadTotal) {
+                        state.slots.push({
+                            col: c,
+                            row: r,
+                            status: 'import', // harus dibongkar
+                            color: CONTAINER_COLORS_IMPORT[(c + r) % CONTAINER_COLORS_IMPORT.length],
+                            reserved: false
+                        });
+                        count++;
+                    }
+                }
+            }
+
+            // Inisialisasi 2 Unit Quay Crane (QC-01 Haluan/Kanan, QC-02 Buritan/Kiri)
+            state.cranes = [
+                {
+                    id: 'QC-01',
+                    xNorm: 0.36,          // Area kiri (Buritan)
+                    targetXNorm: 0.36,
+                    spreaderYNorm: 0.24,  // Tinggi spreader (0.24 = atas, 0.56 = kapal, 0.72 = truk)
+                    targetYNorm: 0.24,
+                    mode: 'idle',         // 'idle', 'to_ship', 'grab_ship', 'to_truck', 'drop_truck', 'grab_truck', 'drop_ship'
+                    carryingColor: null,
+                    carryingType: null,
+                    targetSlotIdx: -1,
+                    assignedTruckIdx: -1,
+                    active: true
+                },
+                {
+                    id: 'QC-02',
+                    xNorm: 0.64,          // Area kanan (Haluan)
+                    targetXNorm: 0.64,
+                    spreaderYNorm: 0.24,
+                    targetYNorm: 0.24,
+                    mode: 'idle',
+                    carryingColor: null,
+                    carryingType: null,
+                    targetSlotIdx: -1,
+                    assignedTruckIdx: -1,
+                    active: state.activeCranesCount === 2
+                }
+            ];
+
+            // Inisialisasi Armada Head Truck
+            rebuildTrucks();
+
+            // Kontainer awal di Container Yard (CY)
+            state.cyStacks = [
+                { color: '#10b981' }, { color: '#059669' }, { color: '#34d399' },
+                { color: '#047857' }, { color: '#10b981' }, { color: '#059669' }
+            ];
+
+            // Reset UI Log & Stepper
+            const logEl = document.getElementById('activityLog');
+            logEl.innerHTML = '';
+            addLog(`Skenario dipilih: <strong>${cfg.name}</strong> (${cfg.unloadTotal} Bongkar, ${cfg.loadTotal} Muat).`);
+            if (autoStart) {
+                addLog('Kapal mulai mendekati dermaga untuk proses sandar (Berthing).');
+                playPortSound('horn');
+            }
+
+            updatePlayPauseButton();
+            updateStepperUI();
+            updateMetricsUI();
+        }
+
+        function rebuildTrucks() {
+            const count = PACE_CONFIGS[state.pace].trucks;
+            state.trucks = [];
+            for (let i = 0; i < count; i++) {
+                const lane = i % 2; // Jalur 0 (dekat kapal) atau Jalur 1
+                state.trucks.push({
+                    id: `HT-0${i + 1}`,
+                    lane: lane,
+                    xNorm: 0.88 + i * 0.14, // Menunggu di sisi kanan (Container Yard)
+                    state: 'ready_cy',      // 'ready_cy', 'to_crane', 'waiting_crane', 'to_cy'
+                    hasContainer: false,
+                    containerColor: null,
+                    targetCraneIdx: -1
+                });
+            }
+        }
+
+        // --- 3. LOGIKA TAHAPAN SANDAR & BONGKAR MUAT ---
+        function addLog(message) {
+            const logEl = document.getElementById('activityLog');
+            const timeStr = formatClockTime(state.elapsedSimHours);
+            const item = document.createElement('div');
+            item.className = 'p-2 rounded-lg bg-slate-50 border border-slate-100 text-slate-700 leading-snug';
+            item.innerHTML = `<span class="font-mono-num font-bold text-sky-700">[${timeStr}]</span> ${message}`;
+            logEl.prepend(item);
+            if (logEl.children.length > 35) {
+                logEl.removeChild(logEl.lastChild);
+            }
+        }
+
+        function formatClockTime(addedHours) {
+            const totalMinutes = Math.round((state.startHourClock * 60) + (addedHours * 60));
+            const hh = Math.floor(totalMinutes / 60) % 24;
+            const mm = totalMinutes % 60;
+            return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+        }
+
+        function formatDuration(hours) {
+            const totalMins = Math.round(hours * 60);
+            const h = Math.floor(totalMins / 60);
+            const m = totalMins % 60;
+            return `${String(h).padStart(2, '0')}j ${String(m).padStart(2, '0')}m`;
+        }
+
+        function formatRupiah(num) {
+            return 'Rp ' + Math.round(num).toLocaleString('id-ID');
+        }
+
+        function updateSimulation(dt) {
+            state.wavePhase += dt * 2.2;
+            if (!state.running || state.stage === 0 || state.stage === 6) return;
+
+            const effDt = dt * state.simSpeed;
+            const cfg = SHIP_CONFIGS[state.shipType];
+            const paceMult = PACE_CONFIGS[state.pace].speedMult;
+
+            // Konversi waktu: 1 detik real-time (1x) = 0.14 jam simulasi pelabuhan (~8.4 menit)
+            const simHoursDelta = effDt * 0.14;
+            state.elapsedSimHours += simHoursDelta;
+
+            // TAHAP 1: Kapal Sandar & Ikat Tali (Berthing & Mooring)
+            if (state.stage === 1) {
+                if (state.shipOffsetX < 0) {
+                    state.shipOffsetX = Math.min(0, state.shipOffsetX + effDt * 75);
+                } else {
+                    state.mooringProgress = Math.min(1, state.mooringProgress + effDt * 0.45);
+                    if (state.mooringProgress >= 1) {
+                        state.stage = 2;
+                        playPortSound('lock');
+                        addLog('Tali tambat (mooring lines) terikat kuat. Lanjut pemeriksaan & buka palka.');
+                        updateStepperUI();
+                    }
+                }
+            }
+            // TAHAP 2: Pemeriksaan & Persiapan Palka (Clearance & Hatch Opening)
+            else if (state.stage === 2) {
+                state.hatchOpenProgress = Math.min(1, state.hatchOpenProgress + effDt * 0.42);
+                if (state.hatchOpenProgress >= 1) {
+                    state.stage = 3;
+                    playPortSound('lock');
+                    addLog('Izin bongkar terbit & palka terbuka. <strong>Proses Bongkar (Unloading)</strong> dimulai!');
+                    updateStepperUI();
+                }
+            }
+            // TAHAP 3: Proses Bongkar Kontainer (Unloading)
+            else if (state.stage === 3) {
+                updateCranesAndTrucks(effDt, paceMult, 'unload');
+
+                const allCranesIdle = state.cranes.every(c => c.mode === 'idle');
+                if (state.unloadedCount >= cfg.unloadTotal && allCranesIdle) {
+                    state.stage = 4;
+                    playPortSound('horn');
+                    addLog(`Seluruh ${cfg.unloadTotal} kontainer impor selesai dibongkar. Lanjut <strong>Proses Muat (Loading)</strong>!`);
+                    updateStepperUI();
+                }
+            }
+            // TAHAP 4: Proses Muat Kontainer (Loading)
+            else if (state.stage === 4) {
+                updateCranesAndTrucks(effDt, paceMult, 'load');
+
+                const allCranesIdle = state.cranes.every(c => c.mode === 'idle');
+                if (state.loadedCount >= cfg.loadTotal && allCranesIdle) {
+                    state.stage = 5;
+                    playPortSound('lock');
+                    addLog(`Seluruh ${cfg.loadTotal} kontainer ekspor selesai dimuat. Menutup palka & melepas tali.`);
+                    updateStepperUI();
+                }
+            }
+            // TAHAP 5: Tutup Palka, Lepas Tali & Berangkat (Departure)
+            else if (state.stage === 5) {
+                if (state.hatchOpenProgress > 0) {
+                    state.hatchOpenProgress = Math.max(0, state.hatchOpenProgress - effDt * 0.5);
+                } else if (state.mooringProgress > 0) {
+                    state.mooringProgress = Math.max(0, state.mooringProgress - effDt * 0.55);
+                } else {
+                    state.shipOffsetX += effDt * 95;
+                    if (state.shipOffsetX >= 320) {
+                        state.stage = 6;
+                        state.running = false;
+                        playPortSound('done');
+                        addLog(`✅ <strong>Selesai!</strong> Kapal bertolak dengan total waktu sandar <strong>${formatDuration(state.elapsedSimHours)}</strong>.`);
+                        updatePlayPauseButton();
+                        updateStepperUI();
+                    }
+                }
+            }
+
+            updateMetricsUI();
+        }
+
+        // Logika Pergerakan Quay Crane & Head Truck secara Terkoordinasi
+        function updateCranesAndTrucks(effDt, paceMult, operationType) {
+            const cfg = SHIP_CONFIGS[state.shipType];
+            state.cranes[1].active = (state.activeCranesCount === 2);
+
+            const trolleySpeed = 0.24 * effDt * paceMult;
+            const hoistSpeed = 0.36 * effDt * paceMult;
+            const truckSpeed = 0.28 * effDt * paceMult;
+
+            // 1. Update Pergerakan Truk
+            state.trucks.forEach((tr, idx) => {
+                if (tr.state === 'to_crane') {
+                    const crane = state.cranes[tr.targetCraneIdx];
+                    const stopX = crane ? crane.xNorm : 0.5;
+                    if (tr.xNorm > stopX) {
+                        tr.xNorm = Math.max(stopX, tr.xNorm - truckSpeed);
+                    } else {
+                        tr.state = 'waiting_crane';
+                    }
+                } else if (tr.state === 'to_cy') {
+                    tr.xNorm += truckSpeed;
+                    if (tr.xNorm >= 0.94) {
+                        if (tr.hasContainer && tr.containerColor) {
+                            state.cyStacks.push({ color: tr.containerColor });
+                            if (state.cyStacks.length > 18) state.cyStacks.shift();
+                        }
+                        tr.hasContainer = false;
+                        tr.containerColor = null;
+                        tr.targetCraneIdx = -1;
+                        tr.state = 'ready_cy';
+                    }
+                }
+            });
+
+            // 2. Update Pergerakan Tiap Quay Crane
+            state.cranes.forEach((crane, cIdx) => {
+                if (!crane.active && crane.mode === 'idle') return;
+
+                // Tentukan rentang kolom kapal agar Crane 1 dan Crane 2 bekerja seimbang & tidak bertabrakan
+                const minCol = (state.activeCranesCount === 2 && cIdx === 1) ? Math.floor(cfg.cols / 2) : 0;
+                const maxCol = (state.activeCranesCount === 2 && cIdx === 0) ? Math.floor(cfg.cols / 2) - 1 : cfg.cols - 1;
+
+                if (crane.mode === 'idle') {
+                    if (operationType === 'unload') {
+                        // Cari slot 'import' teratas yang belum di-reserve di area crane ini
+                        let chosenIdx = findNextSlot(minCol, maxCol, 'import');
+                        // Jika area sendiri sudah habis, bantu area crane sebelah
+                        if (chosenIdx === -1) chosenIdx = findNextSlot(0, cfg.cols - 1, 'import');
+
+                        if (chosenIdx !== -1) {
+                            // Cari truk yang siap di CY untuk menjemput kontainer
+                            const truckIdx = state.trucks.findIndex(t => t.state === 'ready_cy');
+                            if (truckIdx !== -1) {
+                                state.slots[chosenIdx].reserved = true;
+                                crane.targetSlotIdx = chosenIdx;
+                                crane.assignedTruckIdx = truckIdx;
+
+                                const tr = state.trucks[truckIdx];
+                                tr.state = 'to_crane';
+                                tr.hasContainer = false;
+                                tr.targetCraneIdx = cIdx;
+
+                                crane.targetXNorm = getSlotXNorm(state.slots[chosenIdx].col, cfg.cols);
+                                crane.mode = 'to_ship_x';
+                            }
+                        }
+                    } else if (operationType === 'load') {
+                        // Cari slot 'empty' terbawah yang belum di-reserve
+                        let chosenIdx = findNextEmptySlot(minCol, maxCol);
+                        if (chosenIdx === -1) chosenIdx = findNextEmptySlot(0, cfg.cols - 1);
+
+                        if (chosenIdx !== -1) {
+                            const truckIdx = state.trucks.findIndex(t => t.state === 'ready_cy');
+                            if (truckIdx !== -1) {
+                                state.slots[chosenIdx].reserved = true;
+                                crane.targetSlotIdx = chosenIdx;
+                                crane.assignedTruckIdx = truckIdx;
+
+                                const tr = state.trucks[truckIdx];
+                                tr.state = 'to_crane';
+                                tr.hasContainer = true;
+                                tr.containerColor = CONTAINER_COLORS_EXPORT[(state.loadedCount + cIdx) % CONTAINER_COLORS_EXPORT.length];
+                                tr.targetCraneIdx = cIdx;
+
+                                // Crane bergerak ke posisi dermaga tempat truk akan berhenti
+                                crane.targetXNorm = cIdx === 0 ? 0.38 : 0.62;
+                                crane.mode = 'wait_truck_for_load';
+                            }
+                        }
+                    }
+                }
+                // --- ALUR BONGKAR (UNLOADING) ---
+                else if (crane.mode === 'to_ship_x') {
+                    if (moveTowards(crane, 'xNorm', crane.targetXNorm, trolleySpeed)) {
+                        crane.mode = 'lower_to_ship';
+                    }
+                }
+                else if (crane.mode === 'lower_to_ship') {
+                    const slot = state.slots[crane.targetSlotIdx];
+                    const targetY = 0.56 - slot.row * 0.042;
+                    if (moveTowards(crane, 'spreaderYNorm', targetY, hoistSpeed)) {
+                        // Ambil kontainer dari kapal
+                        crane.carryingColor = slot.color;
+                        crane.carryingType = 'import';
+                        slot.status = 'empty';
+                        slot.reserved = false;
+                        playPortSound('lock');
+                        crane.mode = 'lift_from_ship';
+                    }
+                }
+                else if (crane.mode === 'lift_from_ship') {
+                    if (moveTowards(crane, 'spreaderYNorm', 0.24, hoistSpeed)) {
+                        // Geser trolley ke arah dermaga (posisi truk)
+                        crane.targetXNorm = cIdx === 0 ? 0.38 : 0.62;
+                        crane.mode = 'to_truck_x';
+                    }
+                }
+                else if (crane.mode === 'to_truck_x') {
+                    if (moveTowards(crane, 'xNorm', crane.targetXNorm, trolleySpeed)) {
+                        const tr = state.trucks[crane.assignedTruckIdx];
+                        if (tr && tr.state === 'waiting_crane') {
+                            crane.mode = 'lower_to_truck';
+                        }
+                    }
+                }
+                else if (crane.mode === 'lower_to_truck') {
+                    const tr = state.trucks[crane.assignedTruckIdx];
+                    const truckY = tr && tr.lane === 1 ? 0.75 : 0.71;
+                    if (moveTowards(crane, 'spreaderYNorm', truckY, hoistSpeed)) {
+                        // Letakkan kontainer ke atas truk
+                        if (tr) {
+                            tr.hasContainer = true;
+                            tr.containerColor = crane.carryingColor;
+                            tr.state = 'to_cy';
+                        }
+                        crane.carryingColor = null;
+                        crane.carryingType = null;
+                        state.unloadedCount++;
+                        playPortSound('lock');
+                        crane.mode = 'lift_from_truck';
+                    }
+                }
+                else if (crane.mode === 'lift_from_truck') {
+                    if (moveTowards(crane, 'spreaderYNorm', 0.24, hoistSpeed)) {
+                        crane.mode = 'idle';
+                    }
+                }
+
+                // --- ALUR MUAT (LOADING) ---
+                else if (crane.mode === 'wait_truck_for_load') {
+                    moveTowards(crane, 'xNorm', crane.targetXNorm, trolleySpeed);
+                    const tr = state.trucks[crane.assignedTruckIdx];
+                    if (tr && tr.state === 'waiting_crane' && Math.abs(crane.xNorm - crane.targetXNorm) < 0.005) {
+                        crane.mode = 'lower_grab_truck';
+                    }
+                }
+                else if (crane.mode === 'lower_grab_truck') {
+                    const tr = state.trucks[crane.assignedTruckIdx];
+                    const truckY = tr && tr.lane === 1 ? 0.75 : 0.71;
+                    if (moveTowards(crane, 'spreaderYNorm', truckY, hoistSpeed)) {
+                        if (tr) {
+                            crane.carryingColor = tr.containerColor;
+                            crane.carryingType = 'export';
+                            tr.hasContainer = false;
+                            tr.containerColor = null;
+                            tr.state = 'to_cy'; // Truk kembali ke CY ambil muatan berikutnya
+                        }
+                        playPortSound('lock');
+                        crane.mode = 'lift_grabbed_truck';
+                    }
+                }
+                else if (crane.mode === 'lift_grabbed_truck') {
+                    if (moveTowards(crane, 'spreaderYNorm', 0.24, hoistSpeed)) {
+                        const slot = state.slots[crane.targetSlotIdx];
+                        crane.targetXNorm = getSlotXNorm(slot.col, cfg.cols);
+                        crane.mode = 'move_to_ship_slot';
+                    }
+                }
+                else if (crane.mode === 'move_to_ship_slot') {
+                    if (moveTowards(crane, 'xNorm', crane.targetXNorm, trolleySpeed)) {
+                        crane.mode = 'lower_drop_ship';
+                    }
+                }
+                else if (crane.mode === 'lower_drop_ship') {
+                    const slot = state.slots[crane.targetSlotIdx];
+                    const targetY = 0.56 - slot.row * 0.042;
+                    if (moveTowards(crane, 'spreaderYNorm', targetY, hoistSpeed)) {
+                        slot.status = 'export';
+                        slot.color = crane.carryingColor;
+                        slot.reserved = false;
+                        crane.carryingColor = null;
+                        crane.carryingType = null;
+                        state.loadedCount++;
+                        playPortSound('lock');
+                        crane.mode = 'lift_after_drop_ship';
+                    }
+                }
+                else if (crane.mode === 'lift_after_drop_ship') {
+                    if (moveTowards(crane, 'spreaderYNorm', 0.24, hoistSpeed)) {
+                        crane.mode = 'idle';
+                    }
+                }
+            });
+        }
+
+        function moveTowards(obj, prop, target, step) {
+            const diff = target - obj[prop];
+            if (Math.abs(diff) <= step) {
+                obj[prop] = target;
+                return true;
+            }
+            obj[prop] += Math.sign(diff) * step;
+            return false;
+        }
+
+        function findNextSlot(minCol, maxCol, targetStatus) {
+            // Bongkar dari baris paling atas (row terbesar) agar realistis
+            let bestIdx = -1;
+            let highestRow = -1;
+            for (let i = 0; i < state.slots.length; i++) {
+                const s = state.slots[i];
+                if (!s.reserved && s.status === targetStatus && s.col >= minCol && s.col <= maxCol) {
+                    if (s.row > highestRow) {
+                        highestRow = s.row;
+                        bestIdx = i;
+                    }
+                }
+            }
+            return bestIdx;
+        }
+
+        function findNextEmptySlot(minCol, maxCol) {
+            // Muat dari baris paling bawah (row terkecil) agar tumpukan stabil
+            let bestIdx = -1;
+            let lowestRow = 999;
+            for (let i = 0; i < state.slots.length; i++) {
+                const s = state.slots[i];
+                if (!s.reserved && s.status === 'empty' && s.col >= minCol && s.col <= maxCol) {
+                    if (s.row < lowestRow) {
+                        lowestRow = s.row;
+                        bestIdx = i;
+                    }
+                }
+            }
+            return bestIdx;
+        }
+
+        function getSlotXNorm(col, totalCols) {
+            // Posisi X kontainer di atas kapal (antara 0.26 dan 0.72 dari lebar layar)
+            const startX = 0.27;
+            const span = 0.44;
+            return startX + ((col + 0.5) / totalCols) * span;
+        }
+
+        // --- 4. PEMBARUAN UI STEPPER & METRIK REAL-TIME ---
+        function updateStepperUI() {
+            const stageNames = [
+                'Siap Memulai Simulasi',
+                'Tahap 1: Kapal Sandar & Ikat Tali',
+                'Tahap 2: Pemeriksaan & Buka Palka',
+                'Tahap 3: Bongkar Kontainer (Unloading)',
+                'Tahap 4: Muat Kontainer (Loading)',
+                'Tahap 5: Tutup Palka & Lepas Tali',
+                '✅ Selesai: Kapal Telah Berangkat'
+            ];
+            document.getElementById('stageStatusPill').textContent = stageNames[state.stage] || '';
+
+            for (let s = 1; s <= 5; s++) {
+                const card = document.getElementById(`stepCard${s}`);
+                const badge = document.getElementById(`stepCard${s}`).querySelector('.step-badge');
+
+                if (state.stage === s) {
+                    card.className = 'step-card p-3 rounded-xl border-2 border-orange-500 bg-orange-50 shadow-sm transition-all scale-[1.01]';
+                    badge.className = 'step-badge w-6 h-6 rounded-full bg-orange-500 text-white text-xs font-extrabold flex items-center justify-center';
+                } else if (state.stage > s) {
+                    card.className = 'step-card p-3 rounded-xl border-2 border-emerald-400 bg-emerald-50/70 transition-all';
+                    badge.className = 'step-badge w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-extrabold flex items-center justify-center';
+                    badge.textContent = '✓';
+                } else {
+                    card.className = 'step-card p-3 rounded-xl border-2 border-slate-200 bg-slate-50 opacity-75 transition-all';
+                    badge.className = 'step-badge w-6 h-6 rounded-full bg-slate-300 text-slate-700 text-xs font-extrabold flex items-center justify-center';
+                    badge.textContent = s;
+                }
+            }
+        }
+
+        function updateMetricsUI() {
+            const cfg = SHIP_CONFIGS[state.shipType];
+
+            // Waktu Sandar & Jam Pelabuhan
+            document.getElementById('berthDurationText').textContent = formatDuration(state.elapsedSimHours);
+            document.getElementById('portClockText').textContent = `${formatClockTime(state.elapsedSimHours)} WIB`;
+            document.getElementById('targetWindowLabel').textContent = `Batas: ${cfg.targetHours.toFixed(1)} Jam`;
+
+            const timeRatio = Math.min(100, (state.elapsedSimHours / cfg.targetHours) * 100);
+            const timeBar = document.getElementById('timeProgressBar');
+            timeBar.style.width = `${timeRatio}%`;
+            timeBar.className = state.elapsedSimHours > cfg.targetHours
+                ? 'h-full bg-rose-500 transition-all duration-200'
+                : 'h-full bg-emerald-400 transition-all duration-200';
+
+            // Progress Bongkar & Muat
+            const uPct = Math.round((state.unloadedCount / cfg.unloadTotal) * 100);
+            const lPct = Math.round((state.loadedCount / cfg.loadTotal) * 100);
+
+            document.getElementById('unloadedCount').textContent = state.unloadedCount;
+            document.getElementById('unloadedTotal').textContent = cfg.unloadTotal;
+            document.getElementById('unloadedPct').textContent = uPct;
+            document.getElementById('unloadedBar').style.width = `${uPct}%`;
+
+            document.getElementById('loadedCount').textContent = state.loadedCount;
+            document.getElementById('loadedTotal').textContent = cfg.loadTotal;
+            document.getElementById('loadedPct').textContent = lPct;
+            document.getElementById('loadedBar').style.width = `${lPct}%`;
+
+            // BCH & BSH
+            const totalMoves = state.unloadedCount + state.loadedCount;
+            const bsh = state.elapsedSimHours > 0.05 ? (totalMoves / state.elapsedSimHours) : 0;
+            const bch = bsh / state.activeCranesCount;
+
+            document.getElementById('bchValue').textContent = bch.toFixed(1);
+            document.getElementById('bshValue').textContent = bsh.toFixed(1);
+
+            // Estimasi Biaya Sandar & Demurrage
+            const berthCost = state.elapsedSimHours * cfg.berthRatePerHour;
+            const overtimeHours = Math.max(0, state.elapsedSimHours - cfg.targetHours);
+            const demurrageCost = overtimeHours * cfg.demurrageRatePerHour;
+            const totalCost = berthCost + demurrageCost;
+
+            document.getElementById('berthCostText').textContent = formatRupiah(berthCost);
+            document.getElementById('demurrageCostText').textContent = formatRupiah(demurrageCost);
+            document.getElementById('totalCostText').textContent = formatRupiah(totalCost);
+
+            const demBadge = document.getElementById('demurrageBadge');
+            if (overtimeHours > 0) {
+                demBadge.textContent = `⚠️ Terlambat +${overtimeHours.toFixed(1)} Jam`;
+                demBadge.className = 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800';
+            } else {
+                demBadge.textContent = 'Tepat Waktu (Tanpa Denda)';
+                demBadge.className = 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+            }
+
+            // Indikator Keseimbangan Kapal (Trim Haluan vs Buritan)
+            updateTrimIndicator(cfg.cols);
+        }
+
+        function updateTrimIndicator(totalCols) {
+            let leftWeight = 0;
+            let rightWeight = 0;
+            const mid = totalCols / 2;
+
+            state.slots.forEach(s => {
+                if (s.status !== 'empty') {
+                    if (s.col < mid) leftWeight++;
+                    else rightWeight++;
+                }
+            });
+
+            const diff = rightWeight - leftWeight; // positif = condong ke haluan (kanan)
+            const trimAngle = Math.max(-3.5, Math.min(3.5, diff * 0.25));
+            const pointerPct = 50 + (trimAngle / 3.5) * 38;
+
+            const ptr = document.getElementById('trimPointer');
+            const badge = document.getElementById('trimStatusBadge');
+            ptr.style.left = `${pointerPct}%`;
+
+            if (Math.abs(trimAngle) <= 0.8) {
+                ptr.className = 'w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-white shadow absolute top-1/2 -translate-y-1/2 -translate-x-1/2 transition-all duration-300';
+                badge.className = 'text-[11px] font-extrabold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-mono-num';
+                badge.textContent = `${trimAngle >= 0 ? '+' : ''}${trimAngle.toFixed(1)}° Seimbang`;
+            } else {
+                ptr.className = 'w-3.5 h-3.5 rounded-full bg-amber-500 border-2 border-white shadow absolute top-1/2 -translate-y-1/2 -translate-x-1/2 transition-all duration-300';
+                badge.className = 'text-[11px] font-extrabold px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-mono-num';
+                badge.textContent = `${trimAngle >= 0 ? '+' : ''}${trimAngle.toFixed(1)}° Menyeimbangkan`;
+            }
+        }
+
+        // --- 5. VISUALISASI CANVAS PELABUHAN & KAPAL ---
+        function resizeCanvas() {
+            const dpr = window.devicePixelRatio || 1;
+            const rect = document.getElementById('portCanvasWrapper').getBoundingClientRect();
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function drawPortScene() {
+            const dpr = window.devicePixelRatio || 1;
+            const W = canvas.width / dpr;
+            const H = canvas.height / dpr;
+            ctx.clearRect(0, 0, W, H);
+
+            const waterLineY = H * 0.58;   // Permukaan air laut
+            const quayTopY = H * 0.62;     // Lantai dermaga beton (Berth)
+
+            // 1. Latar Belakang Langit Pelabuhan Cerah
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, waterLineY);
+            skyGrad.addColorStop(0, '#bae6fd');
+            skyGrad.addColorStop(1, '#f0f9ff');
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, W, waterLineY);
+
+            // Siluet bangunan terminal & Container Yard di latar belakang
+            drawBackgroundPortBuildings(ctx, W, quayTopY);
+
+            // 2. Air Laut di Bagian Kiri & Bawah Kapal
+            const seaGrad = ctx.createLinearGradient(0, waterLineY, 0, H);
+            seaGrad.addColorStop(0, '#0284c7');
+            seaGrad.addColorStop(1, '#0c4a6e');
+            ctx.fillStyle = seaGrad;
+            ctx.fillRect(0, waterLineY, W, H - waterLineY);
+
+            // Riak gelombang air laut
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            for (let x = 0; x <= W * 0.78; x += 12) {
+                const wy = waterLineY + Math.sin(x * 0.04 + state.wavePhase) * 2.5;
+                if (x === 0) ctx.moveTo(x, wy);
+                else ctx.lineTo(x, wy);
+            }
+            ctx.stroke();
+
+            // 3. Gambar Kapal Kontainer & Muatannya
+            const bobY = Math.sin(state.wavePhase * 1.1) * 2;
+            drawContainerShip(ctx, W, waterLineY + bobY);
+
+            // 4. Struktur Dermaga Beton (Berth), Bollard, & Fender Karet
+            drawQuayStructure(ctx, W, H, quayTopY);
+
+            // 5. Tali Tambat (Mooring Lines) saat Kapal Sandar
+            if (state.mooringProgress > 0) {
+                drawMooringLines(ctx, W, waterLineY + bobY, quayTopY, state.mooringProgress);
+            }
+
+            // 6. Tumpukan Kontainer di Container Yard (CY) Kanan
+            drawContainerYard(ctx, W, quayTopY);
+
+            // 7. Armada Head Truck di Jalur Dermaga
+            drawHeadTrucks(ctx, W, quayTopY);
+
+            // 8. 2 Unit Quay Crane (Gantry Crane) Besar
+            state.cranes.forEach((crane, idx) => {
+                drawQuayCrane(ctx, W, H, quayTopY, crane, idx);
+            });
+
+            // 9. Label Edukatif Ringkas di Area Penting
+            drawSceneLabels(ctx, W, H, waterLineY, quayTopY);
+        }
+
+        function drawBackgroundPortBuildings(ctx, W, quayTopY) {
+            ctx.save();
+            // Gudang & Menara Kontrol Pelabuhan
+            ctx.fillStyle = '#cbd5e1';
+            ctx.fillRect(W * 0.78, quayTopY - 85, W * 0.18, 85);
+            ctx.fillStyle = '#94a3b8';
+            ctx.fillRect(W * 0.88, quayTopY - 125, 28, 125);
+            // Jendela menara kontrol
+            ctx.fillStyle = '#0284c7';
+            ctx.fillRect(W * 0.88 - 4, quayTopY - 118, 36, 14);
+            ctx.restore();
+        }
+
+        function drawQuayStructure(ctx, W, H, quayTopY) {
+            ctx.save();
+            // Lantai Dermaga Beton (dari X = 0.16*W sampai kanan layar agar terlihat penampang samping)
+            const berthStartX = W * 0.16;
+            ctx.fillStyle = '#64748b';
+            ctx.fillRect(berthStartX, quayTopY, W - berthStartX, H - quayTopY);
+
+            // Jalan aspal dermaga tempat truk melintas
+            ctx.fillStyle = '#334155';
+            ctx.fillRect(berthStartX + 12, quayTopY, W - berthStartX - 12, 22);
+
+            // Marka jalan putus-putus kuning
+            ctx.strokeStyle = '#facc15';
+            ctx.setLineDash([10, 8]);
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(berthStartX + 20, quayTopY + 11);
+            ctx.lineTo(W - 10, quayTopY + 11);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Bibir dermaga & Fender Karet Hitam
+            ctx.fillStyle = '#94a3b8';
+            ctx.fillRect(berthStartX, quayTopY, 14, H - quayTopY);
+
+            // 3 Fender karet pelindung benturan kapal
+            [0.24, 0.48, 0.72].forEach(pos => {
+                const fx = berthStartX + (W * 0.56) * pos;
+                ctx.fillStyle = '#0f172a';
+                ctx.beginPath();
+                ctx.roundRect(fx - 10, quayTopY - 4, 20, 14, 4);
+                ctx.fill();
+            });
+
+            // Bollard (tiang tambat kuning) di dermaga
+            [0.21, 0.76].forEach(bxNorm => {
+                const bx = W * bxNorm;
+                ctx.fillStyle = '#eab308';
+                ctx.fillRect(bx - 5, quayTopY - 12, 10, 12);
+                ctx.beginPath();
+                ctx.arc(bx, quayTopY - 12, 6, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            ctx.restore();
+        }
+
+        function drawContainerShip(ctx, W, waterY) {
+            const cfg = SHIP_CONFIGS[state.shipType];
+            const shipCenterX = W * 0.49 + state.shipOffsetX;
+            const hullWidth = W * 0.54;
+            const hullLeft = shipCenterX - hullWidth / 2;
+            const hullRight = shipCenterX + hullWidth / 2;
+            const deckY = waterY - 26;
+
+            ctx.save();
+
+            // 1. Lambung Kapal (Hull)
+            ctx.fillStyle = '#1e293b'; // Badan kapal gelap
+            ctx.beginPath();
+            ctx.moveTo(hullLeft - 14, deckY);
+            ctx.lineTo(hullRight + 24, deckY);
+            ctx.lineTo(hullRight + 6, waterY + 14);
+            ctx.lineTo(hullLeft - 4, waterY + 14);
+            ctx.closePath();
+            ctx.fill();
+
+            // Garis lambung bawah merah bata (draft mark)
+            ctx.fillStyle = '#b91c1c';
+            ctx.fillRect(hullLeft - 4, waterY + 2, hullWidth + 10, 12);
+
+            // Anjungan / Rumah Kemudi Kapal (Superstructure) di sisi kiri (Buritan)
+            const bridgeW = hullWidth * 0.14;
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(hullLeft + 6, deckY - 56, bridgeW, 56);
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(hullLeft + 6, deckY - 56, bridgeW, 56);
+
+            // Jendela anjungan & cerobong asap
+            ctx.fillStyle = '#0284c7';
+            ctx.fillRect(hullLeft + 10, deckY - 48, bridgeW - 8, 8);
+            ctx.fillStyle = '#f97316';
+            ctx.fillRect(hullLeft + 12, deckY - 70, 12, 14);
+
+            // 2. Kontainer di Atas Dek / Palka Kapal
+            const cargoStartX = hullLeft + bridgeW + 16;
+            const cargoWidth = hullWidth - bridgeW - 30;
+            const boxW = (cargoWidth / cfg.cols) - 3;
+            const boxH = 14;
+
+            state.slots.forEach(slot => {
+                if (slot.status === 'empty') return;
+                const bx = cargoStartX + slot.col * (cargoWidth / cfg.cols) + 1.5;
+                const by = deckY - (slot.row + 1) * (boxH + 2);
+
+                ctx.fillStyle = slot.color;
+                ctx.fillRect(bx, by, boxW, boxH);
+                ctx.strokeStyle = 'rgba(15, 23, 42, 0.35)';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(bx, by, boxW, boxH);
+            });
+
+            // 3. Tutup Palka (Hatch Cover) yang terbuka saat Tahap 2-4
+            if (state.hatchOpenProgress < 1) {
+                const coverScale = 1 - state.hatchOpenProgress;
+                ctx.fillStyle = 'rgba(71, 85, 105, 0.88)';
+                const coverW = (cargoWidth / 2) * coverScale;
+                ctx.fillRect(cargoStartX, deckY - 5, coverW, 5);
+                ctx.fillRect(cargoStartX + cargoWidth - coverW, deckY - 5, coverW, 5);
+            }
+
+            // Nama Kapal di Lambung
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = 'bold 11px Inter, sans-serif';
+            ctx.fillText(`MV NUSANTARA (${cfg.name.toUpperCase()})`, hullLeft + bridgeW + 18, deckY + 16);
+
+            ctx.restore();
+        }
+
+        function drawMooringLines(ctx, W, waterY, quayTopY, progress) {
+            ctx.save();
+            ctx.strokeStyle = '#fde047';
+            ctx.lineWidth = 2.5;
+            const shipCenterX = W * 0.49 + state.shipOffsetX;
+            const hullWidth = W * 0.54;
+
+            // Tali Haluan & Tali Buritan
+            const pairs = [
+                { shipX: shipCenterX - hullWidth * 0.44, bollardX: W * 0.21 },
+                { shipX: shipCenterX + hullWidth * 0.46, bollardX: W * 0.76 }
+            ];
+
+            pairs.forEach(p => {
+                const endX = p.shipX + (p.bollardX - p.shipX) * progress;
+                const endY = (waterY - 22) + ((quayTopY - 10) - (waterY - 22)) * progress;
+                ctx.beginPath();
+                ctx.moveTo(p.shipX, waterY - 22);
+                ctx.quadraticCurveTo((p.shipX + endX) / 2, endY + 8, endX, endY);
+                ctx.stroke();
+            });
+            ctx.restore();
+        }
+
+        function drawContainerYard(ctx, W, quayTopY) {
+            ctx.save();
+            const startX = W * 0.85;
+            const boxW = 24;
+            const boxH = 12;
+
+            state.cyStacks.forEach((item, idx) => {
+                const col = idx % 3;
+                const row = Math.floor(idx / 3);
+                const x = startX + col * (boxW + 3);
+                const y = quayTopY - (row + 1) * (boxH + 2);
+                ctx.fillStyle = item.color;
+                ctx.fillRect(x, y, boxW, boxH);
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 0.8;
+                ctx.strokeRect(x, y, boxW, boxH);
+            });
+            ctx.restore();
+        }
+
+        function drawHeadTrucks(ctx, W, quayTopY) {
+            ctx.save();
+            state.trucks.forEach(tr => {
+                const tx = tr.xNorm * W;
+                const ty = quayTopY + (tr.lane === 1 ? 10 : 3);
+
+                // Trailer (Chasis Truk)
+                ctx.fillStyle = '#475569';
+                ctx.fillRect(tx - 24, ty - 5, 36, 4);
+
+                // Kepala Truk (Head Truck)
+                ctx.fillStyle = '#f8fafc';
+                ctx.fillRect(tx - 34, ty - 13, 11, 12);
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(tx - 34, ty - 13, 11, 12);
+
+                // Roda Truk
+                ctx.fillStyle = '#0f172a';
+                [-29, -18, 6].forEach(wx => {
+                    ctx.beginPath();
+                    ctx.arc(tx + wx, ty, 3.2, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+
+                // Kontainer di atas trailer jika membawa muatan
+                if (tr.hasContainer && tr.containerColor) {
+                    ctx.fillStyle = tr.containerColor;
+                    ctx.fillRect(tx - 22, ty - 17, 32, 12);
+                    ctx.strokeStyle = '#0f172a';
+                    ctx.lineWidth = 1;
+                    ctx.strokeRect(tx - 22, ty - 17, 32, 12);
+                }
+            });
+            ctx.restore();
+        }
+
+        function drawQuayCrane(ctx, W, H, quayTopY, crane, idx) {
+            const legCenterX = (idx === 0 ? 0.37 : 0.63) * W;
+            const boomTopY = H * 0.14;
+            const trolleyX = crane.xNorm * W;
+            const spreaderY = crane.spreaderYNorm * H;
+
+            ctx.save();
+            ctx.globalAlpha = crane.active ? 1.0 : 0.35;
+
+            // Kaki Rangka Baja Gantry Crane
+            ctx.strokeStyle = '#ea580c'; // Oranye crane pelabuhan
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(legCenterX - 24, quayTopY);
+            ctx.lineTo(legCenterX - 14, boomTopY);
+            ctx.moveTo(legCenterX + 24, quayTopY);
+            ctx.lineTo(legCenterX + 14, boomTopY);
+            ctx.stroke();
+
+            // Palang penguat kaki crane
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(legCenterX - 20, quayTopY - 45);
+            ctx.lineTo(legCenterX + 20, quayTopY - 45);
+            ctx.moveTo(legCenterX - 17, quayTopY - 95);
+            ctx.lineTo(legCenterX + 17, quayTopY - 95);
+            ctx.stroke();
+
+            // Lengan Boom Horizontal (menjulur di atas kapal dan dermaga)
+            ctx.strokeStyle = '#f97316';
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.moveTo(legCenterX - 85, boomTopY);
+            ctx.lineTo(legCenterX + 95, boomTopY);
+            ctx.stroke();
+
+            // Puncak Menara & Kabel Penahan Boom
+            ctx.strokeStyle = '#9a3412';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(legCenterX, boomTopY - 28);
+            ctx.lineTo(legCenterX - 80, boomTopY);
+            ctx.moveTo(legCenterX, boomTopY - 28);
+            ctx.lineTo(legCenterX + 90, boomTopY);
+            ctx.moveTo(legCenterX, boomTopY - 28);
+            ctx.lineTo(legCenterX, boomTopY);
+            ctx.stroke();
+
+            // Label ID Crane (QC-01 / QC-02)
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.roundRect(legCenterX - 22, boomTopY - 12, 44, 16, 4);
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 10px JetBrains Mono, monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(crane.id, legCenterX, boomTopY - 1);
+            ctx.textAlign = 'left';
+
+            // Trolley & Kabel Hoist Spreader
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(trolleyX - 8, boomTopY - 3, 16, 8);
+
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(trolleyX - 4, boomTopY + 5);
+            ctx.lineTo(trolleyX - 4, spreaderY);
+            ctx.moveTo(trolleyX + 4, boomTopY + 5);
+            ctx.lineTo(trolleyX + 4, spreaderY);
+            ctx.stroke();
+
+            // Spreader (Penjepit Kontainer Kuning)
+            ctx.fillStyle = '#facc15';
+            ctx.fillRect(trolleyX - 16, spreaderY, 32, 5);
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(trolleyX - 16, spreaderY, 32, 5);
+
+            // Kontainer yang sedang diangkat oleh Spreader
+            if (crane.carryingColor) {
+                ctx.fillStyle = crane.carryingColor;
+                ctx.fillRect(trolleyX - 16, spreaderY + 5, 32, 13);
+                ctx.strokeStyle = '#0f172a';
+                ctx.strokeRect(trolleyX - 16, spreaderY + 5, 32, 13);
+            }
+
+            ctx.restore();
+        }
+
+        function drawSceneLabels(ctx, W, H, waterY, quayTopY) {
+            drawBadge(ctx, '🌊 Area Perairan Pelabuhan', 12, 12, 'rgba(12, 74, 110, 0.85)', '#ffffff');
+            drawBadge(ctx, '🏗️ Dermaga Tambat (Berth)', W * 0.22, H - 28, 'rgba(15, 23, 42, 0.85)', '#fde047');
+            drawBadge(ctx, '📦 Container Yard (CY)', W - 148, quayTopY - 102, 'rgba(15, 23, 42, 0.82)', '#ffffff');
+        }
+
+        function drawBadge(ctx, text, x, y, bg, fg) {
+            ctx.save();
+            ctx.font = 'bold 11px Inter, sans-serif';
+            const w = ctx.measureText(text).width + 14;
+            ctx.fillStyle = bg;
+            ctx.beginPath();
+            ctx.roundRect(x, y, w, 20, 6);
+            ctx.fill();
+            ctx.fillStyle = fg;
+            ctx.fillText(text, x + 7, y + 14);
+            ctx.restore();
+        }
+
+        // --- 6. LOOP ANIMASI & EVENT HANDLERS ---
+        let lastFrameTime = performance.now();
+
+        function loop(now) {
+            const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+            lastFrameTime = now;
+
+            updateSimulation(dt);
+            drawPortScene();
+            requestAnimationFrame(loop);
+        }
+
+        function updatePlayPauseButton() {
+            const icon = document.getElementById('playPauseIcon');
+            const text = document.getElementById('playPauseText');
+            if (state.running) {
+                icon.textContent = '⏸️';
+                text.textContent = 'Jeda Simulasi';
+            } else {
+                icon.textContent = '▶️';
+                text.textContent = state.stage === 6 ? 'Ulangi Simulasi' : 'Mulai Simulasi';
+            }
+        }
+
+        // Tombol Mulai / Jeda
+        document.getElementById('btnPlayPause').addEventListener('click', () => {
+            if (state.stage === 6) {
+                initSimulation(true);
+                return;
+            }
+            if (state.stage === 0) {
+                state.stage = 1;
+                state.running = true;
+                playPortSound('horn');
+                addLog('Kapal mulai bergerak merapat ke dermaga (Berthing).');
+                updateStepperUI();
+            } else {
+                state.running = !state.running;
+            }
+            updatePlayPauseButton();
+        });
+
+        // Tombol Langkah Berikutnya (untuk memudahkan pelajar mempelajari tiap fase)
+        document.getElementById('btnNextStep').addEventListener('click', () => {
+            const cfg = SHIP_CONFIGS[state.shipType];
+            if (state.stage === 0 || state.stage === 1) {
+                state.shipOffsetX = 0;
+                state.mooringProgress = 1;
+                state.stage = 2;
+                state.elapsedSimHours = Math.max(state.elapsedSimHours, 0.35);
+                addLog('⏭️ Melompat ke Tahap 2: Kapal sudah sandar & tali terikat.');
+            } else if (state.stage === 2) {
+                state.hatchOpenProgress = 1;
+                state.stage = 3;
+                state.elapsedSimHours = Math.max(state.elapsedSimHours, 0.70);
+                addLog('⏭️ Melompat ke Tahap 3: Palka terbuka, siap bongkar kontainer.');
+            } else if (state.stage === 3) {
+                // Selesaikan seluruh bongkar
+                state.slots.forEach(s => { if (s.status === 'import') { s.status = 'empty'; s.reserved = false; } });
+                state.cranes.forEach(c => { c.mode = 'idle'; c.carryingColor = null; c.spreaderYNorm = 0.24; });
+                state.unloadedCount = cfg.unloadTotal;
+                state.stage = 4;
+                state.elapsedSimHours += (cfg.unloadTotal / (state.activeCranesCount * 14));
+                addLog('⏭️ Melompat ke Tahap 4: Semua kontainer impor selesai dibongkar.');
+            } else if (state.stage === 4) {
+                // Selesaikan seluruh muat
+                state.slots.forEach((s, idx) => {
+                    s.status = 'export';
+                    s.color = CONTAINER_COLORS_EXPORT[idx % CONTAINER_COLORS_EXPORT.length];
+                    s.reserved = false;
+                });
+                state.cranes.forEach(c => { c.mode = 'idle'; c.carryingColor = null; c.spreaderYNorm = 0.24; });
+                state.loadedCount = cfg.loadTotal;
+                state.stage = 5;
+                state.elapsedSimHours += (cfg.loadTotal / (state.activeCranesCount * 14));
+                addLog('⏭️ Melompat ke Tahap 5: Semua kontainer ekspor selesai dimuat.');
+            } else if (state.stage === 5) {
+                state.hatchOpenProgress = 0;
+                state.mooringProgress = 0;
+                state.shipOffsetX = 320;
+                state.stage = 6;
+                state.running = false;
+                addLog('✅ Simulasi selesai: Kapal telah berangkat meninggalkan dermaga.');
+            }
+            updatePlayPauseButton();
+            updateStepperUI();
+            updateMetricsUI();
+        });
+
+        // Tombol Reset
+        document.getElementById('btnReset').addEventListener('click', () => {
+            initSimulation(false);
+        });
+
+        // Pilihan Kecepatan (1x, 2x, 4x)
+        document.querySelectorAll('.speed-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.speed-btn').forEach(b => {
+                    b.className = 'speed-btn px-2.5 py-1 rounded-lg text-slate-600 hover:bg-slate-100 font-bold text-xs transition';
+                });
+                btn.className = 'speed-btn px-2.5 py-1 rounded-lg bg-orange-500 text-white font-extrabold text-xs transition';
+                state.simSpeed = parseInt(btn.getAttribute('data-speed'), 10);
+            });
+        });
+
+        // Pilihan Jenis Kapal
+        document.getElementById('selectShipType').addEventListener('change', (e) => {
+            state.shipType = e.target.value;
+            const cfg = SHIP_CONFIGS[state.shipType];
+            document.getElementById('shipSpecHint').innerHTML = `${cfg.unloadTotal} Bongkar + ${cfg.loadTotal} Muat • Target sandar: <strong>${cfg.targetHours.toFixed(1)} jam</strong>`;
+            initSimulation(false);
+        });
+
+        // Pilihan Jumlah Quay Crane (1 atau 2)
+        document.querySelectorAll('.crane-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.crane-btn').forEach(b => {
+                    b.className = 'crane-btn py-2 px-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xs transition';
+                });
+                btn.className = 'crane-btn py-2 px-2.5 rounded-xl border-2 border-orange-500 bg-orange-50 text-orange-900 font-extrabold text-xs transition';
+                state.activeCranesCount = parseInt(btn.getAttribute('data-cranes'), 10);
+                if (state.cranes[1]) state.cranes[1].active = (state.activeCranesCount === 2);
+                addLog(`Konfigurasi diubah: <strong>${state.activeCranesCount} Unit Quay Crane</strong> aktif.`);
+                updateMetricsUI();
+            });
+        });
+
+        // Pilihan Armada Truk & Kecepatan Kerja
+        document.querySelectorAll('.pace-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.pace-btn').forEach(b => {
+                    b.className = 'pace-btn py-2 px-1.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-[11px] transition';
+                });
+                btn.className = 'pace-btn py-2 px-1.5 rounded-xl border-2 border-sky-600 bg-sky-50 text-sky-900 font-extrabold text-[11px] transition';
+                state.pace = btn.getAttribute('data-pace');
+                rebuildTrucks();
+                addLog(`Ritme kerja diubah ke mode <strong>${PACE_CONFIGS[state.pace].label}</strong>.`);
+            });
+        });
+
+        // Suara & Modal Panduan
+        document.getElementById('btnSound').addEventListener('click', () => {
+            state.soundOn = !state.soundOn;
+            document.getElementById('soundIcon').textContent = state.soundOn ? '🔊' : '🔇';
+            document.getElementById('soundText').textContent = state.soundOn ? 'Suara: Aktif' : 'Suara: Mati';
+            if (state.soundOn) playPortSound('lock');
+        });
+
+        const guideModal = document.getElementById('guideModal');
+        document.getElementById('btnGuide').addEventListener('click', () => {
+            guideModal.classList.remove('hidden');
+            guideModal.classList.add('flex');
+        });
+        const hideGuide = () => {
+            guideModal.classList.add('hidden');
+            guideModal.classList.remove('flex');
+        };
+        document.getElementById('btnCloseGuide').addEventListener('click', hideGuide);
+        document.getElementById('btnGotIt').addEventListener('click', hideGuide);
+
+        window.addEventListener('resize', resizeCanvas);
+
+        window.onload = function () {
+            resizeCanvas();
+            initSimulation(false);
+            requestAnimationFrame(loop);
+        };
+    </script>
+```
